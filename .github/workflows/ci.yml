@@ -1,0 +1,64 @@
+name: CI - Automated Testing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore TicketOrdering.sln
+
+      - name: Build
+        run: |
+          dotnet build TicketOrdering.sln \
+            --no-restore \
+            --configuration Release
+
+      - name: Run Unit Tests
+        id: unit-tests
+        run: |
+          dotnet test tests/TicketOrdering.UnitTests \
+            --no-build \
+            --configuration Release \
+            --logger "trx;LogFileName=unit-tests.trx" \
+            --results-directory "${{ github.workspace }}/TestResults/unit"
+
+      - name: Run Integration Tests
+        id: integration-tests
+        if: ${{ !cancelled() && steps.unit-tests.outcome != 'skipped' }}
+        run: |
+          dotnet test tests/TicketOrdering.IntegrationTests \
+            --no-build \
+            --configuration Release \
+            --logger "trx;LogFileName=integration-tests.trx" \
+            --results-directory "${{ github.workspace }}/TestResults/integration"
+
+      - name: Generate Test Summary
+        if: ${{ !cancelled() }}
+        run: python3 scripts/generate-test-summary.py
+
+      - name: Upload Test Results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          retention-days: 14
+          if-no-files-found: warn
