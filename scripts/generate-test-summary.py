@@ -18,6 +18,7 @@ lines = [
 total_tests = 0
 total_passed = 0
 total_failed = 0
+failed_tests = []
 
 for file in files:
     root = ET.parse(file).getroot()
@@ -41,10 +42,35 @@ for file in files:
         f"| {file.stem} | {total} | {passed} | {failed} |"
     )
 
+    for result in root.findall(
+        ".//trx:Results/trx:UnitTestResult[@outcome='Failed']",
+        namespace
+    ):
+        test_name = result.get("testName", "Unknown")
+        message_el = result.find(".//trx:ErrorInfo/trx:Message", namespace)
+        message = (
+            " ".join((message_el.text or "").split())
+            if message_el is not None
+            else ""
+        )
+        message = message.replace("|", "\\|")
+        failed_tests.append((file.stem, test_name, message))
+
 lines.append(
     f"| **Total** | **{total_tests}** | "
     f"**{total_passed}** | **{total_failed}** |"
 )
+
+if failed_tests:
+    lines.extend([
+        "",
+        "### Failed Tests",
+        "",
+        "| Test Suite | Test Name | Message |",
+        "|---|---|---|"
+    ])
+    for suite, name, message in failed_tests:
+        lines.append(f"| {suite} | `{name}` | {message} |")
 
 if not files:
     lines.append("\n**WARNING: No TRX files found.**")
