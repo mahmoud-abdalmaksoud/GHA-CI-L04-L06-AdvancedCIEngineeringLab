@@ -1,0 +1,114 @@
+name: Experiment 04 - Runner vs Container
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-execution:
+    name: Execute directly on Ubuntu
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Inspect Runner Environment
+        shell: bash
+        run: |
+          echo "=== EXECUTION ENVIRONMENT ==="
+          echo "Execution: Direct Runner"
+
+          echo "=== OPERATING SYSTEM ==="
+          cat /etc/os-release
+
+          echo "=== KERNEL ==="
+          uname -a
+
+          echo "=== WORKING DIRECTORY ==="
+          pwd
+
+          echo "=== DOTNET SDK ==="
+          dotnet --list-sdks
+
+          echo "=== DOCKER ENVIRONMENT ==="
+          if [ -f /.dockerenv ]; then
+            echo "Container detected"
+          else
+            echo "No job container detected"
+          fi
+
+          echo "=== RUNNER VARIABLES ==="
+          echo "RUNNER_OS=$RUNNER_OS"
+          echo "RUNNER_ARCH=$RUNNER_ARCH"
+          echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE"
+
+      - name: Restore
+        run: dotnet restore TicketOrdering.sln
+
+      - name: Build
+        run: dotnet build TicketOrdering.sln \
+          --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test TicketOrdering.sln \
+          --no-build --configuration Release
+
+  container-execution:
+    name: Execute inside .NET SDK Container
+    runs-on: ubuntu-latest
+
+    container:
+      image: mcr.microsoft.com/dotnet/sdk:10.0
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Inspect Container Environment
+        shell: bash
+        run: |
+          echo "=== EXECUTION ENVIRONMENT ==="
+          echo "Execution: Job Container"
+
+          echo "=== OPERATING SYSTEM ==="
+          cat /etc/os-release
+
+          echo "=== KERNEL ==="
+          uname -a
+
+          echo "=== WORKING DIRECTORY ==="
+          pwd
+
+          echo "=== DOTNET SDK ==="
+          dotnet --list-sdks
+
+          echo "=== DOCKER ENVIRONMENT ==="
+          if [ -f /.dockerenv ]; then
+            echo "Container detected"
+          else
+            echo "No job container detected"
+          fi
+
+          echo "=== RUNNER VARIABLES ==="
+          echo "RUNNER_OS=$RUNNER_OS"
+          echo "RUNNER_ARCH=$RUNNER_ARCH"
+          echo "GITHUB_WORKSPACE=$GITHUB_WORKSPACE"
+
+      - name: Restore
+        run: dotnet restore TicketOrdering.sln
+
+      - name: Build
+        run: dotnet build TicketOrdering.sln \
+          --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test TicketOrdering.sln \
+          --no-build --configuration Release
