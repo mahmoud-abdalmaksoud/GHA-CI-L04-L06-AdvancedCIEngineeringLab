@@ -1,0 +1,72 @@
+name: Experiment 06 - Service Networking
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/service-networking
+
+permissions:
+  contents: read
+
+jobs:
+  runner-service:
+    name: Runner to PostgreSQL
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: ticketordering
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d ticketordering"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Inspect PostgreSQL Connection
+        shell: bash
+        run: |
+          echo "Checking PostgreSQL on localhost"
+          timeout 5 bash -c '</dev/tcp/127.0.0.1/5432'
+          echo "PostgreSQL connection successful"
+
+  container-service:
+    name: Job Container to PostgreSQL
+    runs-on: ubuntu-latest
+
+    container:
+      image: mcr.microsoft.com/dotnet/sdk:10.0
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: ticketordering
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d ticketordering"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Inspect Service DNS
+        shell: bash
+        run: |
+          echo "Resolving PostgreSQL hostname"
+          getent hosts postgres
+
+      - name: Connect to PostgreSQL
+        shell: bash
+        run: |
+          echo "Checking PostgreSQL using service hostname"
+          timeout 5 bash -c '</dev/tcp/postgres/5432'
+          echo "PostgreSQL connection successful"
