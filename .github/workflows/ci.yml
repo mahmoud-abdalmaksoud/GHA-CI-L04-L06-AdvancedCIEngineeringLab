@@ -23,9 +23,11 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore
+        id: restore
         run: dotnet restore TicketOrdering.sln
 
       - name: Build
+        id: build
         run: |
           dotnet build TicketOrdering.sln \
             --no-restore \
@@ -60,5 +62,25 @@ jobs:
         with:
           name: test-results
           path: TestResults/**/*.trx
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Generate Failure Report PDF
+        if: ${{ failure() }}
+        env:
+          STEP_STATUS_RESTORE: ${{ steps.restore.outcome }}
+          STEP_STATUS_BUILD: ${{ steps.build.outcome }}
+          STEP_STATUS_UNIT_TESTS: ${{ steps.unit-tests.outcome }}
+          STEP_STATUS_INTEGRATION_TESTS: ${{ steps.integration-tests.outcome }}
+        run: |
+          python3 -m pip install --quiet reportlab
+          python3 scripts/generate-failure-pdf.py
+
+      - name: Upload Failure Report PDF
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-report
+          path: TestResults/ci-failure-report.pdf
           retention-days: 14
           if-no-files-found: warn
