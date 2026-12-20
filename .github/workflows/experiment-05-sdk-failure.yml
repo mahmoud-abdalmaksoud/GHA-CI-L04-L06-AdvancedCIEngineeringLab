@@ -1,0 +1,30 @@
+name: Experiment 05 - SDK Failure
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - experiment/container-failure
+
+permissions:
+  contents: read
+
+jobs:
+  sdk-failure:
+    runs-on: ubuntu-latest
+
+    container:
+      image: mcr.microsoft.com/dotnet/sdk:8.0
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inspect SDK
+        run: |
+          echo "Installed SDKs:"
+          dotnet --list-sdks
+
+      - name: Restore
+        run: dotnet restore TicketOrdering.sln
