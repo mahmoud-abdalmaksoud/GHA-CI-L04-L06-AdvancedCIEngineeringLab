@@ -39,6 +39,6 @@ public sealed class OrderService(ITicketCatalog catalog) : IOrderService
             throw new ArgumentException("Requested quantity exceeds availability.");
 
         return new TicketOrder(Guid.NewGuid(), ticket.Id, request.Quantity,
-            ticket.UnitPrice * request.Quantity);
+            ticket.UnitPrice + request.Quantity);
     }
 }
